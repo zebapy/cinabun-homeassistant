@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Cinabun",
+        "description": "Make an API key in Cinabun under Settings → API keys, on the profile you want Home Assistant to follow. API keys need Cinabun Pro.",
+        "data": {
+          "url": "Server",
+          "api_key": "API key",
+          "tv_entity": "LG TV"
+        },
+        "data_description": {
+          "url": "Leave as is unless you run your own Cinabun server.",
+          "api_key": "Starts with mat_.",
+          "tv_entity": "The webOS TV that plays what you pick. You can add it later."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Enter a new API key",
+        "description": "Cinabun refused the API key. It may have been revoked, or the account isn't on Pro anymore.",
+        "data": { "api_key": "API key" }
+      }
+    },
+    "error": {
+      "invalid_auth": "Cinabun refused that API key. Check it, and that the account is on Pro.",
+      "cannot_connect": "Couldn't reach that server."
+    },
+    "abort": {
+      "already_configured": "That API key is already added.",
+      "reauth_successful": "The new API key works."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TV",
+        "data": { "tv_entity": "LG TV" },
+        "data_description": { "tv_entity": "The webOS TV that plays what you pick." }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest": { "name": "Latest" },
+      "continue_watching": { "name": "Continue watching" },
+      "library": { "name": "Library" },
+      "next_episode": { "name": "Next episode" }
+    }
+  },
+  "services": {
+    "search": {
+      "name": "Search",
+      "description": "Opens Cinabun's search on the TV.",
+      "fields": {
+        "query": { "name": "Search for", "description": "What to search for." },
+        "config_entry_id": { "name": "Account", "description": "Only needed when more than one Cinabun API key is added." }
+      }
+    }
+  },
+  "exceptions": {
+    "no_tv": { "message": "Pick a TV in the Cinabun integration's options first." },
+    "unknown_media": { "message": "Cinabun can't play {id}." },
+    "pick_entry": { "message": "More than one Cinabun API key is added, so say which with config_entry_id." }
+  }
+}
