@@ -1,10 +1,14 @@
 {
   "domain": "cinabun",
   "name": "Cinabun",
-  "codeowners": ["@zebapy"],
+  "after_dependencies": [
+    "webostv"
+  ],
+  "codeowners": [
+    "@zebapy"
+  ],
   "config_flow": true,
   "dependencies": [],
-  "after_dependencies": ["webostv"],
   "documentation": "https://github.com/zebapy/cinabun-homeassistant",
   "integration_type": "service",
   "iot_class": "cloud_polling",
