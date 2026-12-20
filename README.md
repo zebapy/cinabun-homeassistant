@@ -61,6 +61,7 @@ triggers:
   - trigger: state
     entity_id: event.cinabun_sent
     not_from: unavailable
+    not_to: unavailable
 actions:
   - action: media_player.turn_on
     target:
