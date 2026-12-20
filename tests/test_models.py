@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from homeassistant.exceptions import ServiceValidationError
 
-from custom_components.cinabun.models import FollowedShow, WatchItem, now_playing, upcoming_episodes
+from custom_components.cinabun.models import FollowedShow, Send, WatchItem, new_sends, now_playing, upcoming_episodes
 from custom_components.cinabun.tv import Launch
 
 NOW = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
@@ -88,3 +88,12 @@ def test_a_search_id_searches_on_the_tv():
 def test_anything_else_is_refused(media_id):
     with pytest.raises(ServiceValidationError):
         Launch.parse(media_id)
+
+
+def send(send_id: str, minutes_ago: int) -> Send:
+    return Send(id=send_id, sent_at=NOW - timedelta(minutes=minutes_ago), item=watch(NOW))
+
+
+def test_new_sends_are_the_unseen_ones_oldest_first():
+    sends = [send("c", 1), send("b", 2), send("a", 3)]
+    assert [s.id for s in new_sends(sends, seen={"a"})] == ["b", "c"]

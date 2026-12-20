@@ -13,7 +13,14 @@ URL = "https://app.cinabun.com"
 KEY = "mat_test"
 
 
-def mock_api(aioclient_mock, *, saved_seconds_ago: int = 10, status: int = 200) -> None:
+def mock_api(
+    aioclient_mock,
+    *,
+    saved_seconds_ago: int = 10,
+    status: int = 200,
+    sends: list | None = None,
+    sends_status: int = 200,
+) -> None:
     saved = (dt_util.utcnow() - timedelta(seconds=saved_seconds_ago)).isoformat()
     item = {
         "id": "w1",
@@ -34,6 +41,7 @@ def mock_api(aioclient_mock, *, saved_seconds_ago: int = 10, status: int = 200) 
     library = {"id": "tt0111161", "type": "movie", "name": "The Shawshank Redemption", "poster": None}
     aioclient_mock.get(f"{URL}/api/library", json={"items": [library]})
     aioclient_mock.get(f"{URL}/api/shows/followed", json={"shows": []})
+    aioclient_mock.get(f"{URL}/api/home-assistant/sends", json={"sends": sends or []}, status=sends_status)
     aioclient_mock.get(
         f"{CINEMETA_URL}/catalog/movie/top/search=dune.json",
         json={"metas": [{"id": "tt1160419", "type": "movie", "name": "Dune"}]},
@@ -139,3 +147,48 @@ async def test_the_search_action_opens_search_on_the_tv(hass: HomeAssistant, aio
     calls = async_mock_service(hass, "webostv", "command")
     await hass.services.async_call(DOMAIN, "search", {"query": "dune"}, blocking=True)
     assert calls[0].data["payload"]["params"] == {"q": "dune"}
+
+
+def a_send(send_id: str, seconds_ago: int) -> dict:
+    sent = (dt_util.utcnow() - timedelta(seconds=seconds_ago)).isoformat()
+    item = {
+        "id": f"watch-{send_id}",
+        "title": "Dune",
+        "poster": None,
+        "position": 0,
+        "duration": 9300,
+        "percent": 0,
+        "updatedAt": sent,
+        "webUrl": f"{URL}/play?watch=watch-{send_id}",
+        "type": "movie",
+        "titleId": "tt1160419",
+        "videoId": "tt1160419",
+    }
+    return {"id": send_id, "sentAt": sent, "item": item}
+
+
+async def test_a_title_sent_from_the_app_fires_the_sent_event_once(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_api(aioclient_mock, sends=[a_send("old", 120)])
+    entry = await set_up(hass)
+    # Sends already there when Home Assistant starts were handled before it restarted.
+    assert hass.states.get("event.cinabun_sent").state == "unknown"
+
+    aioclient_mock.clear_requests()
+    mock_api(aioclient_mock, sends=[a_send("new", 1), a_send("old", 125)])
+    await entry.runtime_data.sends.async_refresh()
+    await hass.async_block_till_done()
+    sent = hass.states.get("event.cinabun_sent")
+    assert sent.attributes["event_type"] == "sent"
+    assert sent.attributes["media_content_id"] == "watch:watch-new"
+    assert sent.attributes["title"] == "Dune"
+    fired_at = sent.state
+
+    await entry.runtime_data.sends.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("event.cinabun_sent").state == fired_at
+
+
+async def test_still_loads_when_the_server_has_no_sends_list_yet(hass: HomeAssistant, aioclient_mock) -> None:
+    mock_api(aioclient_mock, sends_status=404)
+    await set_up(hass)
+    assert hass.states.get("media_player.cinabun").state == "playing"

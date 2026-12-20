@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import CINEMETA_URL
-from .models import Activity, FollowedShow, LibraryItem, WatchItem
+from .models import Activity, FollowedShow, LibraryItem, Send, WatchItem
 
 # 401: the key is wrong or was revoked. 403: the account isn't on Pro.
 REFUSED = (401, 403)
@@ -65,6 +65,10 @@ class CinabunApi:
     async def followed_shows(self) -> list[FollowedShow]:
         data = await self._get("/api/shows/followed")
         return [FollowedShow.from_api(s) for s in data["shows"]]
+
+    async def sends(self) -> list[Send]:
+        data = await self._get("/api/home-assistant/sends")
+        return [Send.from_api(s) for s in data["sends"]]
 
     async def activity(self) -> Activity:
         return Activity(

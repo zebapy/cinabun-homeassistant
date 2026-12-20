@@ -15,6 +15,8 @@ WEBOS_APP_ID: Final = "codes.zeb.bijo"
 
 # Three API calls per refresh, well under an API key's 60 requests a minute.
 ACTIVITY_INTERVAL: Final = timedelta(seconds=30)
+# "Send to Home Assistant" should feel quick: 12 calls a minute, so 18 in all with the above.
+SENDS_INTERVAL: Final = timedelta(seconds=5)
 # One Cinemeta call per followed show, so this runs rarely.
 UPCOMING_INTERVAL: Final = timedelta(hours=6)
 

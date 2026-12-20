@@ -132,6 +132,38 @@ class Episode:
         }
 
 
+@dataclass(frozen=True)
+class Send:
+    """A title someone sent with "Send to Home Assistant" in the app."""
+
+    id: str
+    sent_at: datetime
+    item: WatchItem
+
+    @classmethod
+    def from_api(cls, raw: dict[str, Any]) -> Send:
+        return cls(id=raw["id"], sent_at=_parse_time(raw["sentAt"]), item=WatchItem.from_api(raw["item"]))
+
+    def as_event(self) -> dict[str, Any]:
+        """The event's data: enough to play it (`media_content_id`) or to show it."""
+        return {
+            "media_content_id": f"watch:{self.item.id}",
+            "watch_id": self.item.id,
+            "title": self.item.title,
+            "poster": self.item.poster,
+            "type": self.item.type,
+            "title_id": self.item.title_id,
+            "video_id": self.item.video_id,
+            "position": self.item.position,
+            "sent_at": self.sent_at.isoformat(),
+        }
+
+
+def new_sends(sends: list[Send], seen: set[str]) -> list[Send]:
+    """Sends not acted on yet, oldest first, so two quick sends play in the order they were sent."""
+    return sorted((s for s in sends if s.id not in seen), key=lambda s: s.sent_at)
+
+
 @dataclass
 class Activity:
     """What the integration refreshes every half minute."""

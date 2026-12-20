@@ -12,10 +12,10 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import CinabunApi
 from .const import DOMAIN
-from .coordinator import ActivityCoordinator, CinabunConfigEntry, CinabunData, UpcomingCoordinator
+from .coordinator import ActivityCoordinator, CinabunConfigEntry, CinabunData, SendsCoordinator, UpcomingCoordinator
 from .tv import Launch, launch
 
-PLATFORMS = [Platform.MEDIA_PLAYER, Platform.SENSOR]
+PLATFORMS = [Platform.EVENT, Platform.MEDIA_PLAYER, Platform.SENSOR]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -48,7 +48,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: CinabunConfigEntry) -> b
     upcoming = UpcomingCoordinator(hass, entry, api)
     await activity.async_config_entry_first_refresh()
     await upcoming.async_config_entry_first_refresh()
-    entry.runtime_data = CinabunData(api=api, activity=activity, upcoming=upcoming)
+    sends = SendsCoordinator(hass, entry, api)
+    # Not a first refresh: a server without sends yet shouldn't stop the rest from loading.
+    await sends.async_refresh()
+    entry.runtime_data = CinabunData(api=api, activity=activity, upcoming=upcoming, sends=sends)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
