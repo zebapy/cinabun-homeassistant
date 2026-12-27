@@ -5,6 +5,8 @@ name: Release
 on:
   push:
     branches: [main]
+  # Run it by hand from the Actions tab, e.g. after fixing a repo setting it needs.
+  workflow_dispatch:
 
 permissions:
   contents: write
