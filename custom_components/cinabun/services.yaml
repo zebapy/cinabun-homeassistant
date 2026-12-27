@@ -1,0 +1,11 @@
+search:
+  fields:
+    query:
+      required: true
+      example: dune
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: cinabun
